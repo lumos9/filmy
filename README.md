@@ -1,215 +1,60 @@
-# Filmy - Movie Database with Supabase
+# Filmy
 
-A modern Next.js application with Supabase integration for managing and displaying movie information.
+Find a true IMAX screen near you. Filmy maps the world's open IMAX theaters and
+shows which have 15/70mm film projectors, which are digital, and which have a
+giant screen. It also compares film and digital camera sensors at the same scale.
 
-## Features
+Live at [filmy-green.vercel.app](https://filmy-green.vercel.app).
 
-- 🎬 Display movie information with beautiful cards
-- 🗄️ Supabase database integration
-- 🔒 Type-safe database operations
-- ⚡ Server-side rendering with Next.js 15
-- 🎨 Modern UI with Tailwind CSS
-- 🛡️ Error boundaries and loading states
-- 📱 Responsive design
+## How it works
 
-## Tech Stack
+- **Next.js 15, React 19, TypeScript, Tailwind CSS.** Pages are prerendered. There
+  is no database and no login.
+- **The home-page globe** is a small 2D canvas fed by `public/globe.json`, so the
+  landing page needs neither WebGL nor a map library.
+- **The theater map** uses MapLibre, loaded only on `/screens` and only after search
+  is ready. Without WebGL, search and "Near me" still work.
+- **Location stays in the browser.** "Near me" distances are worked out on the
+  device. Map tiles for the area on screen come from CARTO and Esri.
 
-- **Frontend**: Next.js 15, React 19, TypeScript
-- **Styling**: Tailwind CSS
-- **Database**: Supabase (PostgreSQL)
-- **Authentication**: Supabase Auth (ready for future use)
+## Run it
 
-## Prerequisites
-
-- Node.js 18+ 
-- npm or yarn
-- Supabase account
-
-## Setup Instructions
-
-### 1. Clone and Install Dependencies
+Needs Node 22.18 or newer.
 
 ```bash
-git clone <your-repo-url>
-cd filmy
 npm install
+npm run dev     # http://localhost:3000
+npm test
+npm run build
 ```
 
-### 2. Set up Supabase
+The map, search, globe and sensors need no environment variables. The contact form
+uses `RESEND_API_KEY`, `SMTP_FROM` and `CONTACT_EMAILS`.
 
-1. Go to [Supabase](https://supabase.com) and create a new project
-2. Once your project is created, go to Settings > API
-3. Copy your Project URL and anon/public key
+## Theater data
 
-### 3. Configure Environment Variables
-
-Create a `.env.local` file in the root directory:
+`src/data/screens.json` is the source of truth. The map files in `public/` are
+generated from it.
 
 ```bash
-cp env.example .env.local
+npm run data:sync              # report what changed upstream
+npm run data:sync -- --write   # save it and rebuild the map files
+npm run data:geojson           # rebuild the map files only
 ```
 
-Edit `.env.local` and add your Supabase credentials:
+A GitHub Action runs the sync once a day and commits only when a theater changed.
+Each run downloads one file. Only theaters that are new to us are looked up on
+OpenStreetMap's Nominatim, at one request per second, and every answer is cached in
+`src/data/geocodes.json`.
 
-```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
+When only the city can be found, the theater is marked `approximate` and the site
+says so.
 
-### 4. Set up Database Schema
+## Credits
 
-1. Go to your Supabase project dashboard
-2. Navigate to SQL Editor
-3. Copy and paste the contents of `supabase-schema.sql` to create the movies table
-4. Copy and paste the contents of `screens-schema.sql` to create the screens table
-5. Run both scripts to create the tables and sample data
+- Theater list: [r-imax/imaxguide](https://github.com/r-imax/imaxguide) (MIT)
+- Locations and map data: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL)
+- Basemaps: © [CARTO](https://carto.com/attributions), Esri
+- Globe land outline: [Natural Earth](https://www.naturalearthdata.com) (public domain)
 
-### 5. Run the Development Server
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) to see the application.
-
-## Project Structure
-
-```
-src/
-├── app/                 # Next.js app directory
-│   ├── layout.tsx      # Root layout
-│   ├── page.tsx        # Home page
-│   └── globals.css     # Global styles
-├── components/         # React components
-│   ├── MovieCard.tsx   # Movie display component
-│   ├── LoadingSpinner.tsx # Loading indicator
-│   └── ErrorBoundary.tsx  # Error handling
-└── lib/               # Utility functions
-    ├── supabase.ts    # Supabase client configuration
-    ├── supabase-server.ts # Server-side Supabase client
-    ├── movies.service.ts  # Database operations
-    └── database.types.ts  # TypeScript types
-```
-
-## Database Schema
-
-### Movies Table
-The `movies` table includes:
-
-- `id`: UUID primary key
-- `title`: Movie title (required)
-- `description`: Movie description
-- `release_year`: Year of release
-- `genre`: Movie genre
-- `director`: Movie director
-- `rating`: Rating out of 10
-- `poster_url`: URL to movie poster
-- `created_at`: Timestamp of creation
-- `updated_at`: Timestamp of last update
-
-### Screens Table
-The `screens` table includes:
-
-- `id`: UUID primary key
-- `country`: Country name
-- `city`: City name
-- `state`: State/province name
-- `organization`: Organization/company name
-- `projection`: Projection type
-- `format`: Format (e.g., 4K, 70mm)
-- `dimension`: 2D or 3D
-- `screen_type`: Flat or dome
-- `seats`: Number of seats
-- `screen_size`: Screen dimensions
-- `opened_date`: Date when screen opened
-- `created_at`: Timestamp of creation
-- `updated_at`: Timestamp of last update
-
-## API Usage
-
-The application includes service layers for database operations:
-
-### Movies Service
-```typescript
-import { MoviesService } from '@/lib/movies.service'
-
-// Get all movies with pagination
-const { movies, totalCount, hasMore } = await MoviesService.getAllMovies(1, 10)
-
-// Get a single movie
-const movie = await MoviesService.getMovieById('movie-id')
-
-// Get a random movie
-const randomMovie = await MoviesService.getRandomMovie()
-
-// Create a new movie
-const newMovie = await MoviesService.createMovie({
-  title: 'New Movie',
-  description: 'Movie description',
-  release_year: 2024,
-  genre: 'Action',
-  director: 'Director Name',
-  rating: 8.5
-})
-```
-
-### Screens Service
-```typescript
-import { ScreensService } from '@/lib/screens.service'
-
-// Get all screens with pagination
-const { screens, totalCount, hasMore } = await ScreensService.getAllScreens(1, 50)
-
-// Get a single screen
-const screen = await ScreensService.getScreenById('screen-id')
-
-// Create a new screen
-const newScreen = await ScreensService.createScreen({
-  country: 'USA',
-  city: 'New York',
-  state: 'New York',
-  organization: 'AMC Theatres',
-  projection: 'Digital IMAX',
-  format: '4K',
-  dimension: '3D',
-  screen_type: 'flat',
-  seats: 300,
-  screen_size: '60ft x 30ft',
-  opened_date: '2023-01-15'
-})
-```
-
-## Production Deployment
-
-### Vercel (Recommended)
-
-1. Push your code to GitHub
-2. Connect your repository to Vercel
-3. Add environment variables in Vercel dashboard
-4. Deploy
-
-### Environment Variables for Production
-
-Make sure to set these in your production environment:
-
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-
-## Security Considerations
-
-- Row Level Security (RLS) is enabled on the movies table
-- Environment variables are properly configured
-- Error boundaries prevent sensitive information leakage
-- Type-safe database operations prevent SQL injection
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
-
-## License
-
-MIT License - see LICENSE file for details
+Filmy is not affiliated with IMAX.

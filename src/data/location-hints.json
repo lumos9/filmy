@@ -1,0 +1,160 @@
+{
+  "BFI IMAX, British Film Institute": {
+    "query": "BFI IMAX, London"
+  },
+  "IMAX: The Ronson Theatre at the Science Museum": {
+    "query": "Science Museum, London"
+  },
+  "Regal LA Live & IMAX": {
+    "query": "Regal, West Olympic Boulevard, Los Angeles"
+  },
+  "IMAX Theatre, Palac Flora": {
+    "query": "Atrium Flora, Praha"
+  },
+  "OMNIMAX, Hong Kong Space Museum": {
+    "query": "Hong Kong Space Museum"
+  },
+  "Space Theatre, Municipal Science Hall": {
+    "query": "鹿児島市立科学館"
+  },
+  "Scitech - Prince Sultan Science and Technology Center": {
+    "query": "Scitech, Khobar"
+  },
+  "IMAX, Da Qing Science & Technology Museum": {
+    "query": "大庆市科技馆"
+  },
+  "Shuyang The Central Omnijoi & IMAX": {
+    "query": "Shuyang County, Jiangsu",
+    "cityOnly": true
+  },
+  "Shuyang Wanda & IMAX": {
+    "query": "Shuyang County, Jiangsu",
+    "cityOnly": true
+  },
+  "CineplexX Kosovo & IMAX": {
+    "query": "Pristina, Kosovo",
+    "cityOnly": true
+  },
+  "Wuwei Wanda & IMAX": {
+    "query": "Liangzhou District, Wuwei, Gansu, China",
+    "cityOnly": true
+  },
+  "Scotiabank St. John's & IMAX": {
+    "at": [
+      47.562119,
+      -52.755522
+    ]
+  },
+  "Cinépolis Las Misiones Cd. Juarez & IMAX": {
+    "at": [
+      31.686833,
+      -106.410805
+    ]
+  },
+  "Ster-Kinekor Capegate & IMAX": {
+    "at": [
+      -33.851971,
+      18.69757
+    ]
+  },
+  "Cineworld Broughton & IMAX": {
+    "at": [
+      53.167425,
+      -2.974736
+    ]
+  },
+  "ODEON Kingston & IMAX": {
+    "at": [
+      51.411718,
+      -0.299275
+    ]
+  },
+  "Beijing Miyun Bona & IMAX": {
+    "at": [
+      40.561191,
+      116.820381
+    ]
+  },
+  "Chifeng Wanda Plaza & IMAX": {
+    "at": [
+      42.2586,
+      118.88894
+    ]
+  },
+  "Dalian Zhuanghe Wanda & IMAX": {
+    "at": [
+      39.68037,
+      122.96611
+    ]
+  },
+  "Fuzhou Jiangxi Wanda & IMAX": {
+    "at": [
+      27.94781,
+      116.35809
+    ]
+  },
+  "Huai'an Dragon Will Plaza Wanda & IMAX": {
+    "at": [
+      33.551052,
+      119.113185
+    ]
+  },
+  "Jiamusi Wanda & IMAX": {
+    "at": [
+      46.79313,
+      130.33817
+    ]
+  },
+  "Jiuquan Wanda & IMAX": {
+    "at": [
+      39.73255,
+      98.49394
+    ]
+  },
+  "Jixi Wanda & IMAX": {
+    "at": [
+      45.29524,
+      130.96954
+    ]
+  },
+  "Yichun Wanda & IMAX": {
+    "at": [
+      27.81443,
+      114.41612
+    ]
+  },
+  "Cinépolis Iguatemi & IMAX": {
+    "query": "Itaim Bibi, São Paulo, Brazil",
+    "cityOnly": true
+  },
+  "TOHO Cinemas Favore Toyama & IMAX": {
+    "query": "Toyama, Toyama Prefecture, Japan",
+    "cityOnly": true
+  },
+  "VOX Riyadh Park & IMAX": {
+    "at": [
+      24.756912,
+      46.630096
+    ]
+  },
+  "VOX Rakka Century Corner & IMAX": {
+    "query": "Riyadh, Saudi Arabia",
+    "cityOnly": true
+  },
+  "Muvi Mall of Arabia & IMAX": {
+    "query": "Jeddah, Saudi Arabia",
+    "cityOnly": true
+  },
+  "CGV Daegu Spectrum City & IMAX": {
+    "query": "Buk-gu, Daegu, South Korea",
+    "cityOnly": true
+  },
+  "ODEON Chatham & IMAX": {
+    "query": "Chatham, Kent, England",
+    "cityOnly": true
+  },
+  "Wuxue INSUN & IMAX": {
+    "query": "Wuxue, Huanggang, Hubei, China",
+    "cityOnly": true
+  }
+}

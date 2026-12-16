@@ -4,8 +4,8 @@ import ImaxMap from "@/components/ImaxMap";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShimmerSkeleton } from "@/components/unlumen-ui/shimmer-skeleton";
-import { ShimmeringText } from "@/components/unlumen-ui/shimmering-text";
-import { getScreensData, type ImaxCollection } from "@/lib/screens-data";
+import { getScreensData } from "@/lib/screens-data";
+import type { ImaxCollection } from "@/lib/theaters";
 import { useEffect, useState } from "react";
 
 export default function ScreensDisplay() {
@@ -83,11 +83,9 @@ export default function ScreensDisplay() {
             🌍
           </span>
         </div>
-        <ShimmeringText
-          text="Loading IMAX theaters worldwide…"
-          className="text-base md:text-lg font-medium"
-          duration={1.6}
-        />
+        <p role="status" className="text-base md:text-lg font-medium animate-pulse text-muted-foreground">
+          Loading IMAX theaters worldwide…
+        </p>
       </div>
     );
   }
@@ -115,7 +113,7 @@ export default function ScreensDisplay() {
 
   return (
     <div className="w-full md:container ms:mx-auto flex flex-col md:gap-4 gap-2">
-      <h1 className="text-3xl font-semibold">IMAX Screens</h1>
+      <h1 className="sr-only text-3xl font-semibold lg:not-sr-only">IMAX Screens</h1>
       <ImaxMap data={data} />
     </div>
   );

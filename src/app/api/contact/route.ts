@@ -1,104 +1,55 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 
-// Helper to send email to a list of recipients using Resend
-async function sendContactEmail({
-  to,
-  subject,
-  text,
-}: {
-  to: string[];
-  subject: string;
-  text: string;
-}) {
-  if (!process.env.RESEND_API_KEY) {
-    throw new Error("Resend API key is not configured");
-  }
+const LIMITS = { name: 100, email: 254, contactType: 50, subject: 200, message: 5000 };
+type Field = keyof typeof LIMITS;
 
-  const resend = new Resend(process.env.RESEND_API_KEY);
+const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 
-  const result = await resend.emails.send({
-    from: process.env.SMTP_FROM || "onboarding@resend.dev", // sandbox until verified
-    to: to,
-    subject,
-    text,
-  });
-
-  console.log("Resend response:", result);
-}
-
-interface ContactFormData {
-  name: string;
-  email: string;
-  contactType: string;
-  subject: string;
-  message: string;
-}
-
+/**
+ * Emails a contact form message to CONTACT_EMAILS (comma-separated) via Resend.
+ * Reports success only when Resend accepts the message. Logs never include what
+ * the visitor wrote.
+ */
 export async function POST(request: NextRequest) {
+  let body: Record<string, unknown>;
   try {
-    const body: ContactFormData = await request.json();
-
-    // Validate required fields
-    const { name, email, contactType, subject, message } = body;
-
-    if (!name || !email || !contactType || !subject || !message) {
-      return NextResponse.json(
-        { error: "All fields are required" },
-        { status: 400 }
-      );
-    }
-
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        { error: "Invalid email format" },
-        { status: 400 }
-      );
-    }
-
-    // Log the contact form submission (in production, you'd save to database or send email)
-    console.log("Contact form submission:", {
-      name,
-      email,
-      contactType,
-      subject,
-      message,
-      timestamp: new Date().toISOString(),
-    });
-
-    // Send email to addresses in env CONTACT_EMAILS (comma-separated)
-    const contactEmails = (process.env.CONTACT_EMAILS || "")
-      .split(",")
-      .map((e) => e.trim())
-      .filter(Boolean);
-    if (contactEmails.length > 0) {
-      console.log(
-        `Sending contact form email to: '${contactEmails.join(", ")}'`
-      );
-      const emailText = `New contact form submission:\n\nName: ${name}\nEmail: ${email}\nType: ${contactType}\nSubject: ${subject}\nMessage:\n${message}\n\nSubmitted at: ${new Date().toISOString()}`;
-      await sendContactEmail({
-        to: contactEmails,
-        subject: `Filmy Contact Form: ${subject}`,
-        text: emailText,
-      });
-      console.log(`Contact email sent to: '${contactEmails.join(", ")}'`);
-    }
-
-    // For now, we'll simulate a successful submission
-    return NextResponse.json(
-      {
-        success: true,
-        message: "Contact form submitted successfully",
-      },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Contact form error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    body = await request.json();
+  } catch {
+    return fail("Invalid request", 400);
   }
+
+  const form = {} as Record<Field, string>;
+  for (const field of Object.keys(LIMITS) as Field[]) {
+    const value = body?.[field];
+    if (typeof value !== "string" || !value.trim()) return fail("All fields are required", 400);
+    if (value.length > LIMITS[field]) return fail(`The ${field} is too long`, 400);
+    form[field] = value.trim();
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) return fail("Invalid email format", 400);
+
+  const to = (process.env.CONTACT_EMAILS || "")
+    .split(",")
+    .map((e) => e.trim())
+    .filter(Boolean);
+  if (!process.env.RESEND_API_KEY || !to.length) {
+    console.error("Contact form: RESEND_API_KEY or CONTACT_EMAILS is not set");
+    return fail("Messages can't be sent right now. Please try again later.", 503);
+  }
+
+  try {
+    const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
+      // Resend's shared sender only delivers to the Resend account's own address.
+      from: process.env.SMTP_FROM || "Filmy <onboarding@resend.dev>",
+      to,
+      replyTo: form.email,
+      subject: `Filmy contact: ${form.subject.replace(/\s+/g, " ")}`,
+      text: `From: ${form.name} <${form.email}>\nType: ${form.contactType}\n\n${form.message}`,
+    });
+    if (error) throw new Error(`${error.name}: ${error.message}`);
+  } catch (error) {
+    console.error("Contact form: send failed:", error instanceof Error ? error.message : error);
+    return fail("Your message couldn't be sent. Please try again later.", 502);
+  }
+  return NextResponse.json({ success: true, message: "Message sent" });
 }

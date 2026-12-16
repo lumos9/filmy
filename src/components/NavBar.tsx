@@ -39,7 +39,7 @@ export default function NavBar() {
       <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           {/* Burger menu for mobile */}
-          <div className="md:hidden">
+          <div className="lg:hidden">
             <Sheet open={open} onOpenChange={setOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label="Open menu">
@@ -112,7 +112,7 @@ export default function NavBar() {
           </Link>
         </div>
         {/* Desktop nav */}
-        <nav className="hidden md:flex gap-4 items-center">
+        <nav className="hidden lg:flex gap-4 items-center">
           {links.map((link) => {
             const Icon = link.icon;
             return (
