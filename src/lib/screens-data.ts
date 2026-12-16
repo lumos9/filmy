@@ -1,9 +1,7 @@
 "use client";
 
-import type { ImaxFeatureProps } from "@/components/ImaxMap";
-import type { FeatureCollection, Point } from "geojson";
+import type { ImaxCollection } from "@/lib/theaters";
 
-export type ImaxCollection = FeatureCollection<Point, ImaxFeatureProps>;
 
 // Module-level promise cache: the derived GeoJSON is fetched at most once per
 // page session and shared across every mount (React StrictMode double-mounts,
@@ -11,9 +9,9 @@ export type ImaxCollection = FeatureCollection<Point, ImaxFeatureProps>;
 let cachedPromise: Promise<ImaxCollection> | null = null;
 
 async function fetchScreensData(): Promise<ImaxCollection> {
-  // "no-cache" = still cached on disk, but revalidated via ETag on each load
-  // (conditional GET → 304 when unchanged). Fresh after a deploy, cheap otherwise.
-  const res = await fetch("/screens.geojson", { cache: "no-cache" });
+  // Default cache mode so this reuses the page's preload. next.config.ts sets
+  // max-age=0, must-revalidate: a cheap 304 when unchanged, fresh after a deploy.
+  const res = await fetch("/screens.geojson");
   if (!res.ok) {
     throw new Error(`Failed to load map data: ${res.status} ${res.statusText}`);
   }

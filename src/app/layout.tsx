@@ -17,10 +17,17 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const title = "Filmy: find a true IMAX screen near you";
+const description =
+  "A map of IMAX theaters worldwide. See which have 15/70mm film projectors, which are digital, and which have a giant screen.";
+
+// Set by Vercel at build time; share images need an absolute address.
+const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+
 export const metadata: Metadata = {
-  title: "Filmy - Uncover True IMAX & Movie Sensors",
-  description:
-    "Uncover True IMAX theaters, visualize movie sensor sizes, and explore cinema technology with Filmy's global screen database.",
+  metadataBase: new URL(host ? `https://${host}` : "http://localhost:3000"),
+  title: { default: title, template: "%s | Filmy" },
+  description,
   keywords: [
     "IMAX",
     "True IMAX",
@@ -30,30 +37,16 @@ export const metadata: Metadata = {
     "film formats",
     "screen database",
   ],
+  // The share image comes from opengraph-image.tsx. "./" resolves to each page's own URL.
   openGraph: {
-    title: "Filmy - Uncover True IMAX, Visualize Cinema’s Soul",
-    description:
-      "Map True IMAX theaters, compare sensor sizes, and join the film tech revolution with Filmy.",
-    url: "https://your-site-url.com", // Replace with your actual site URL
+    title,
+    description,
+    url: "./",
     siteName: "Filmy",
-    images: [
-      {
-        url: "/assets/images/og-image.jpg", // Replace with a high-quality image (e.g., Mapbox map or sensor visualizer screenshot)
-        width: 1200,
-        height: 630,
-        alt: "Filmy IMAX theater map and sensor visualizer",
-      },
-    ],
     locale: "en_US",
     type: "website",
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "Filmy - Uncover True IMAX, Visualize Cinema’s Soul",
-    description:
-      "Map True IMAX theaters and visualize movie sensor sizes with Filmy.",
-    images: ["/assets/images/og-image.jpg"], // Same image as Open Graph
-  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

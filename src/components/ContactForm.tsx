@@ -115,7 +115,7 @@ export function ContactForm() {
         setStatus({
           type: "success",
           message:
-            "Thank you for reaching out! We'll get back to you within 24 hours.",
+            "Thank you. Your message was sent.",
         });
         setLastSubmitted(formData); // Save last successful submission
         setFormData({
@@ -126,9 +126,10 @@ export function ContactForm() {
           message: "",
         });
       } else {
+        const { error } = await response.json().catch(() => ({ error: null }));
         setStatus({
           type: "error",
-          message: "Sorry, something went wrong. Please try again.",
+          message: error ?? "Your message couldn't be sent. Please try again later.",
         });
       }
     } catch (error) {
@@ -303,12 +304,6 @@ export function ContactForm() {
               )}
             </Button>
           </form>
-
-          <div className="text-center">
-            <p className="text-sm text-muted-foreground">
-              We typically respond within 24 hours during business days.
-            </p>
-          </div>
         </CardContent>
       </Card>
     </div>

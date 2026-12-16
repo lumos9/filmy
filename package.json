@@ -9,6 +9,7 @@
     "start": "next start",
     "data:import": "node scripts/import-backup.mjs",
     "data:geojson": "node scripts/build-geojson.mjs",
+    "data:sync": "node scripts/sync-theaters.mjs",
     "data:fetch": "node scripts/fetch-imax.mjs",
     "data:cameras": "node scripts/scrape-cameras.mjs",
     "test": "node --test \"scripts/**/*.test.mjs\""

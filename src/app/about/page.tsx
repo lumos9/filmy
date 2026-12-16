@@ -1,4 +1,3 @@
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -27,51 +26,19 @@ export default function AboutPage() {
               variant="outline"
               className="text-xs md:text-base px-3 py-1 bg-primary/10 border-primary/20 text-primary font-semibold animate-bounce-in"
             >
-              Uncover True IMAX, Visualize Cinema’s Soul
+              For people who care how a film is shown
             </Badge>
           </div>
         </CardHeader>
         <CardContent className="space-y-8">
           <div className="flex flex-col gap-2 items-center">
             <p className="text-muted-foreground text-lg max-w-xl">
-              <span className="font-semibold text-primary">Filmy</span> is your
-              gateway to cinema’s technical heart. From mapping True IMAX
-              theaters to visualizing sensor sizes, we empower cinephiles,
-              filmmakers, and tech enthusiasts to explore, contribute, and
-              celebrate the art of film.
+              Filmy is a passion project by a film fan. It shows where the
+              world’s IMAX screens are and what is behind each one, and how big
+              film and digital camera sensors really are.
             </p>
           </div>
 
-          <Alert className="border-blue-200 bg-blue-50/50 dark:border-blue-800 dark:bg-blue-950/20 max-w-2xl mx-auto">
-            <AlertDescription className="text-left">
-              <div className="space-y-2 text-center">
-                <p className="text-lg font-semibold text-blue-800 dark:text-blue-200">
-                  🚀 Pilot Concept - Built with Free Tiers
-                </p>
-                <p className="text-sm text-blue-700 dark:text-blue-300">
-                  Filmy is a passion project built by a film enthusiast to share
-                  knowledge about cinema technology. Currently running on free
-                  tiers of Vercel, Supabase, and other services.
-                </p>
-                <p className="text-sm text-blue-700 dark:text-blue-300">
-                  {/* Your support helps cover development costs and keeps Filmy
-                  accessible to the community. All donations go toward server
-                  costs, database maintenance, and future feature development. */}
-                </p>
-                <div className="flex justify-center pt-2">
-                  {/* <Link href="/donate">
-                    <Button
-                      size="sm"
-                      className="bg-blue-600 hover:bg-blue-700 text-white"
-                    >
-                      <Heart className="w-4 h-4 mr-2" />
-                      Support Filmy
-                    </Button>
-                  </Link> */}
-                </div>
-              </div>
-            </AlertDescription>
-          </Alert>
 
           <Separator />
           <div className="space-y-6">
@@ -83,9 +50,9 @@ export default function AboutPage() {
                 <Globe className="w-8 h-8 text-blue-500" />
                 <h3 className="text-lg font-semibold">Interactive IMAX Map</h3>
                 <p className="text-muted-foreground text-sm mb-2">
-                  Explore a global map of IMAX screens, revealing True IMAX,
-                  LieMAX, and more. Click for details like screen size and
-                  projection type.
+                  Find IMAX screens by city or distance, and see which have
+                  15/70mm film. Tap one for its screen size and projection
+                  type.
                 </p>
                 <Link href="/screens">
                   <Button variant={"outline"} className="cursor-pointer">

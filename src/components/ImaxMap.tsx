@@ -1,327 +1,93 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import { Map, MapControls, MapPopup, useMap } from "@/components/ui/map";
-import { Tilt } from "@/components/unlumen-ui/tilt";
-import { formatNumberHuman } from "@/lib/utils";
+import ErrorBoundary from "@/components/ErrorBoundary";
+import TheaterFinder from "@/components/TheaterFinder";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { ShimmerSkeleton } from "@/components/unlumen-ui/shimmer-skeleton";
 import { GIANT_MIN_FT, type ScreenCategory } from "@/lib/screens";
-import type { Feature, FeatureCollection, Point } from "geojson";
-import { CalendarDays, ExternalLink, MapPin, Ruler, Sparkles, X } from "lucide-react";
-import type * as maplibre from "maplibre-gl";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  COLORS,
+  GIANT_COLOR,
+  LABELS,
+  type Focus,
+  type ImaxCollection,
+  type ImaxFeature,
+} from "@/lib/theaters";
+import { formatMiles, zoomForMiles, type LatLng } from "@/lib/theater-search";
+import { useTheaterFinder } from "@/lib/use-theater-finder";
+import { cn } from "@/lib/utils";
+import { List, Loader2, LocateFixed, Search } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-/** Properties baked into each feature by scripts/build-geojson.mjs. */
-export interface ImaxFeatureProps {
-  id: string;
-  name: string;
-  description: string;
-  category: ScreenCategory;
-  giant: boolean;
-  screenType: string;
-  screenSizeFt: string;
-  formats: string;
-  opened: string;
-}
-
-type ImaxFeature = Feature<Point, ImaxFeatureProps>;
-type ImaxCollection = FeatureCollection<Point, ImaxFeatureProps>;
+const TheaterMap = dynamic(() => import("@/components/TheaterMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full items-center justify-center">
+      <ShimmerSkeleton className="size-40 rounded-full md:size-64" />
+    </div>
+  ),
+});
 
 const CATEGORIES = ["All", "Film", "Digital", "Other"] as const;
 type Category = (typeof CATEGORIES)[number];
 
-const LABELS: Record<Category, string> = {
-  All: "All",
-  Film: "Film · 70mm",
-  Digital: "Digital",
-  Other: "Other",
-};
-
-const COLORS: Record<ScreenCategory, string> = {
-  Film: "#1E90FF", // blue — 15/70mm film
-  Digital: "#FF4500", // orange — digital IMAX
-  Other: "#FFD700", // gold — non-standard
-};
-
-// Giant-screen marker colour (amber ring), independent of projection type.
-const GIANT_COLOR = "#FBBF24";
-
 const CAT_DESCRIPTIONS: Record<ScreenCategory, string> = {
-  Film: "15/70mm film IMAX (1570) — genuine large-format film projection",
-  Digital: "Digital IMAX (D / DL / DL2 …) — laser or xenon digital projection",
-  Other: "No recognized IMAX format — legacy, dome, or non-IMAX setups",
+  Film: "Has a 15/70mm film projector. Film runs only for some releases, so check what is showing.",
+  Digital: "Digital IMAX, with laser or xenon projection",
+  Other: "No recognized IMAX format: legacy, dome, or non-IMAX setups",
 };
 
-// Esri raster basemaps — satellite in light mode, dark-gray canvas in dark mode.
-// Full StyleSpecification objects handed straight to mapcn's <Map styles=...>.
-const LIGHT_STYLE: maplibre.StyleSpecification = {
-  version: 8,
-  sources: {
-    base: {
-      type: "raster",
-      tiles: [
-        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      ],
-      tileSize: 256,
-      attribution: "© Esri, Maxar, Earthstar Geographics",
-    },
-    labels: {
-      type: "raster",
-      tiles: [
-        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
-      ],
-      tileSize: 256,
-      attribution: "© Esri",
-    },
-  },
-  layers: [
-    { id: "background", type: "background", paint: { "background-color": "#000000" } },
-    { id: "base", type: "raster", source: "base", paint: { "raster-opacity": 1 } },
-    { id: "labels", type: "raster", source: "labels", paint: { "raster-opacity": 0.8 } },
-  ],
-};
-
-// CARTO "dark matter": a near-black vector basemap with crisp country/admin
-// boundaries and subtle place labels — far darker and better-defined than the
-// grey Esri canvas. A vector style, so it stays sharp at every zoom on the globe.
-const DARK_STYLE =
-  "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
-
-const COLOR_MATCH: maplibre.ExpressionSpecification = [
-  "match",
-  ["get", "category"],
-  "Film",
-  COLORS.Film,
-  "Digital",
-  COLORS.Digital,
-  COLORS.Other, // default
-];
-
-/**
- * Renders the theater dots as a single GeoJSON circle layer (fast for thousands
- * of points — one layer, not per-point markers). Uses the raw MapLibre instance
- * via mapcn's `useMap()` escape hatch. Re-adds itself after theme/style reloads.
- */
-const SOURCE = "imax-points";
-const LAYER = "imax-points-circles";
-const GIANT_LAYER = "imax-giant-rings";
-
-function ImaxPointsLayer({
-  data,
-  onSelect,
-}: {
-  data: ImaxCollection;
-  onSelect: (f: ImaxFeature) => void;
-}) {
-  const { map, isLoaded } = useMap();
-  const dataRef = useRef(data);
-  dataRef.current = data;
-  const onSelectRef = useRef(onSelect);
-  onSelectRef.current = onSelect;
-
-  // Add the source + circle layer + interactions once the map/style is ready.
-  // Keyed on `isLoaded` so it re-adds itself after a theme switch reloads the
-  // style (MapLibre drops custom layers on setStyle).
-  useEffect(() => {
-    if (!map || !isLoaded) return;
-    if (map.getSource(SOURCE)) return;
-
-    const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
-
-    map.addSource(SOURCE, { type: "geojson", data: dataRef.current });
-
-    // Grow markers as you zoom in; slightly smaller base on mobile.
-    const dotRadius: maplibre.ExpressionSpecification = [
-      "interpolate",
-      ["linear"],
-      ["zoom"],
-      1,
-      isMobile ? 3 : 4,
-      5,
-      isMobile ? 5 : 6,
-      10,
-      9,
-    ];
-
-    // Giant-screen halo: an amber ring drawn under the dots, only for >= 80ft
-    // venues — marks flagship large-format halls regardless of film/digital.
-    map.addLayer({
-      id: GIANT_LAYER,
-      type: "circle",
-      source: SOURCE,
-      filter: ["==", ["get", "giant"], true],
-      paint: {
-        "circle-radius": [
-          "interpolate",
-          ["linear"],
-          ["zoom"],
-          1,
-          isMobile ? 6 : 7,
-          5,
-          isMobile ? 8 : 9,
-          10,
-          13,
-        ],
-        "circle-color": "rgba(0,0,0,0)",
-        "circle-stroke-width": 2,
-        "circle-stroke-color": GIANT_COLOR,
-        "circle-stroke-opacity": 0.95,
-      },
-    });
-
-    map.addLayer({
-      id: LAYER,
-      type: "circle",
-      source: SOURCE,
-      paint: {
-        "circle-radius": dotRadius,
-        "circle-color": COLOR_MATCH,
-        "circle-stroke-width": 1.5,
-        "circle-stroke-color": "#ffffff",
-        "circle-stroke-opacity": 0.85,
-        "circle-opacity": 0.9,
-      },
-    });
-
-    const handleClick = (
-      e: maplibre.MapMouseEvent & { features?: maplibre.MapGeoJSONFeature[] }
-    ) => {
-      const feature = e.features?.[0];
-      if (feature) onSelectRef.current?.(feature as unknown as ImaxFeature);
-    };
-    const enter = () => {
-      map.getCanvas().style.cursor = "pointer";
-    };
-    const leave = () => {
-      map.getCanvas().style.cursor = "";
-    };
-
-    map.on("click", LAYER, handleClick);
-    map.on("mouseenter", LAYER, enter);
-    map.on("mouseleave", LAYER, leave);
-
-    return () => {
-      map.off("click", LAYER, handleClick);
-      map.off("mouseenter", LAYER, enter);
-      map.off("mouseleave", LAYER, leave);
-      try {
-        if (map.getLayer(LAYER)) map.removeLayer(LAYER);
-        if (map.getLayer(GIANT_LAYER)) map.removeLayer(GIANT_LAYER);
-        if (map.getSource(SOURCE)) map.removeSource(SOURCE);
-      } catch {
-        // style may be mid-reload
-      }
-    };
-  }, [map, isLoaded]);
-
-  // Push new data into the source when the filter changes.
-  useEffect(() => {
-    if (!map || !isLoaded) return;
-    const source = map.getSource(SOURCE) as maplibre.GeoJSONSource | undefined;
-    source?.setData(data);
-  }, [map, isLoaded, data]);
-
-  return null;
-}
-
-/**
- * Google Maps search link for a venue. Uses name + location text so Maps
- * resolves the real place (with its canonical name, showtimes & ticket links),
- * even when our stored name isn't a perfect match. Opens in a new tab.
- */
-function mapsUrl(p: ImaxFeatureProps): string {
-  const q = [p.name, p.description].filter(Boolean).join(", ");
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
-}
-
-/** A pretty, tilt-animated theater info card shown inside the map popup. */
-function InfoCard({
-  feature,
-  onClose,
-}: {
-  feature: ImaxFeature;
-  onClose: () => void;
-}) {
-  const p = feature.properties;
-  const color = COLORS[p.category];
+/** Shown in place of the map when WebGL is missing or the map fails to start. */
+function MapUnavailable() {
   return (
-    <Tilt rotationFactor={5} className="w-64 [transform-style:preserve-3d]">
-      <div className="relative overflow-hidden rounded-xl border border-border/60 bg-popover text-popover-foreground text-left shadow-2xl ring-1 ring-black/5">
-        {/* category accent bar */}
-        <div className="h-1 w-full" style={{ background: color }} />
-
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute right-2 top-2.5 inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <X className="size-3.5" />
-        </button>
-
-        <div className="flex flex-col gap-2 p-3.5">
-          <div className="flex flex-col gap-1 pr-6">
-            <a
-              href={mapsUrl(p)}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Open in Google Maps for showtimes & tickets"
-              className="group inline-flex items-start gap-1 text-sm font-semibold leading-snug hover:underline"
-            >
-              <span>{p.name}</span>
-              <ExternalLink className="mt-0.5 size-3 shrink-0 opacity-50 transition-opacity group-hover:opacity-100" />
-            </a>
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
-              <span
-                className="inline-block size-2 shrink-0 rounded-full"
-                style={{ background: color }}
-              />
-              <span className="font-medium" style={{ color }}>
-                {LABELS[p.category]}
-              </span>
-              {p.formats && (
-                <span className="text-muted-foreground">· {p.formats}</span>
-              )}
-              {p.giant && (
-                <span
-                  className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
-                  style={{
-                    color: GIANT_COLOR,
-                    background: `${GIANT_COLOR}1f`,
-                    boxShadow: `inset 0 0 0 1px ${GIANT_COLOR}66`,
-                  }}
-                >
-                  <Sparkles className="size-2.5" />
-                  Giant screen
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
-            <InfoRow icon={MapPin}>{p.description}</InfoRow>
-            {p.screenSizeFt && <InfoRow icon={Ruler}>{p.screenSizeFt}</InfoRow>}
-            {p.opened && (
-              <InfoRow icon={CalendarDays}>Opened {p.opened}</InfoRow>
-            )}
-          </div>
-        </div>
-      </div>
-    </Tilt>
+    <div className="flex h-full flex-col items-center justify-center gap-2 bg-muted/30 p-6 text-center">
+      <p className="font-medium">The map can&apos;t be shown on this device</p>
+      <p className="max-w-sm text-sm text-muted-foreground">
+        It may be offline, or WebGL may be turned off. You can still search
+        every theater by city or distance.
+      </p>
+    </div>
   );
 }
 
-function InfoRow({
-  icon: Icon,
-  children,
+
+/** Neutral text with a colour dot, so every filter stays readable in both themes. */
+function FilterChip({
+  active,
+  color,
+  ring = false,
+  label,
+  count,
+  onClick,
 }: {
-  icon: typeof MapPin;
-  children: ReactNode;
+  active: boolean;
+  color?: string;
+  ring?: boolean;
+  label: string;
+  count: number;
+  onClick: () => void;
 }) {
   return (
-    <div className="flex items-start gap-1.5">
-      <Icon className="mt-0.5 size-3.5 shrink-0 opacity-70" />
-      <span className="leading-snug">{children}</span>
-    </div>
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium outline-none before:absolute before:-inset-y-1.5 before:inset-x-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:h-9 lg:gap-2 lg:px-3.5 lg:text-sm",
+        active ? "border-foreground bg-foreground text-background" : "hover:bg-muted"
+      )}
+    >
+      {color && (
+        <span
+          className="size-2 rounded-full lg:size-2.5"
+          style={ring ? { border: `2px solid ${color}` } : { background: color }}
+        />
+      )}
+      {label}
+      <span className="tabular-nums opacity-70">{count.toLocaleString("en-US")}</span>
+    </button>
   );
 }
 
@@ -329,9 +95,9 @@ export default function ImaxMap({ data }: { data: ImaxCollection }) {
   const [activeFilter, setActiveFilter] = useState<Category>("All");
   const [giantOnly, setGiantOnly] = useState(false);
   const [selected, setSelected] = useState<ImaxFeature | null>(null);
-
-  const initialZoom =
-    typeof window !== "undefined" && window.innerWidth < 768 ? 1 : 1.75;
+  const [focus, setFocus] = useState<Focus | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [user, setUser] = useState<LatLng | null>(null);
 
   const { counts, giantCount } = useMemo(() => {
     const c: Record<Category, number> = {
@@ -357,111 +123,156 @@ export default function ImaxMap({ data }: { data: ImaxCollection }) {
     return { type: "FeatureCollection", features: feats };
   }, [data, activeFilter, giantOnly]);
 
+  const onLocate = useCallback((at: LatLng) => {
+    setSelected(null);
+    setSearchOpen(false);
+    setUser(at);
+  }, []);
+  const finder = useTheaterFinder(filtered.features, data.features, onLocate);
+  const top = finder.matches[0] ?? finder.nearby[0];
+
+  // Once we know where the user is, keep the three nearest matches in view, also
+  // after a filter change, so a filter never leaves them looking at an empty map.
+  const matchesRef = useRef(finder.matches);
+  matchesRef.current = finder.matches;
+  useEffect(() => {
+    if (!user) return;
+    const reach = matchesRef.current.slice(0, 3).at(-1)?.miles;
+    if (reach != null) {
+      setFocus({ center: [user.lng, user.lat], zoom: zoomForMiles(reach) });
+    }
+  }, [user, filtered]);
+
+  const show = (f: ImaxFeature) => {
+    const [lng, lat] = f.geometry.coordinates;
+    setSelected(f);
+    setFocus({ center: [lng, lat], zoom: 11 });
+    setSearchOpen(false);
+  };
+  const showTop = () => {
+    if (!top) return;
+    const [lng, lat] = top.feature.geometry.coordinates;
+    setSelected(null);
+    setFocus({ center: [lng, lat], zoom: 9 });
+    setSearchOpen(false);
+  };
+  const changeFilter = (change: () => void) => {
+    setSelected(null);
+    change();
+  };
+
+  const caption =
+    activeFilter === "All"
+      ? "Tap a point for details. An amber ring marks a giant screen."
+      : CAT_DESCRIPTIONS[activeFilter];
+  const panel = { finder, selectedId: selected?.properties.id, onSelect: show, onSubmit: showTop };
+
   return (
-    <div className="w-full flex flex-col gap-2 items-center justify-center">
-      {/* Strip MapLibre's default popup chrome so our own card is the surface */}
-      <style>{`
-        .maplibregl-popup-content { background: transparent !important; box-shadow: none !important; border: none !important; padding: 0 !important; }
-        .maplibregl-popup-tip { display: none !important; }
-        .maplibregl-ctrl-logo { display: none !important; }
-      `}</style>
-
-      {/* Filter badges: projection type (exclusive) + a giant-screen toggle */}
-      <div className="flex flex-row gap-2 flex-wrap justify-center items-center">
-        {CATEGORIES.map((cat) => {
-          const isActive = activeFilter === cat;
-          const borderColor =
-            cat === "All" ? "#666666" : COLORS[cat as ScreenCategory];
-          const allStripe =
-            "repeating-linear-gradient(135deg, #444 0, #444 8px, #666 8px, #666 16px)";
-          return (
-            <Badge
-              key={cat}
-              variant="outline"
-              className="cursor-pointer transition-all duration-200 hover:scale-105"
-              style={{
-                borderColor: cat === "All" ? "transparent" : borderColor,
-                color: isActive || cat === "All" ? "#fff" : borderColor,
-                background:
-                  cat === "All" ? allStripe : isActive ? borderColor : "transparent",
-              }}
-              onClick={() => setActiveFilter(cat)}
-            >
-              {LABELS[cat]} ({formatNumberHuman(counts[cat])})
-            </Badge>
-          );
-        })}
-
-        {/* Giant-screen toggle (orthogonal to type) */}
-        <Badge
+    // On phones everything that reacts to a tap fits in one screen, map included.
+    <div className="flex h-[calc(100svh-6rem)] min-h-[440px] w-full flex-col gap-3 lg:h-auto">
+      <div className="flex items-center gap-2 lg:justify-center">
+        <Button
           variant="outline"
-          className="cursor-pointer transition-all duration-200 hover:scale-105 inline-flex items-center gap-1"
-          style={{
-            borderColor: GIANT_COLOR,
-            color: giantOnly ? "#1a1a1a" : GIANT_COLOR,
-            background: giantOnly ? GIANT_COLOR : "transparent",
-          }}
-          onClick={() => setGiantOnly((v) => !v)}
+          aria-label="Search theaters"
+          onClick={() => setSearchOpen(true)}
+          className="size-10 shrink-0 rounded-full lg:hidden"
         >
-          <Sparkles className="size-3" />
-          Giant ≥{GIANT_MIN_FT}ft ({formatNumberHuman(giantCount)})
-        </Badge>
-      </div>
-
-      {/* Descriptive text */}
-      <div className="text-xs text-muted-foreground flex flex-col items-center justify-center">
-        <div className="font-medium text-center px-2">
-          {activeFilter === "All"
-            ? `Displaying ${formatNumberHuman(filtered.features.length)} IMAX theaters${giantOnly ? ` with giant screens (≥${GIANT_MIN_FT}ft)` : " worldwide"}`
-            : CAT_DESCRIPTIONS[activeFilter as ScreenCategory]}
-        </div>
-        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
-          <span className="flex items-center gap-1">
-            <span
-              className="inline-block size-2.5 rounded-full border"
-              style={{ borderColor: GIANT_COLOR, borderWidth: 2 }}
+          <Search className="size-5" />
+        </Button>
+        {/* Filters: projection type (exclusive) + a giant-screen toggle */}
+        <div
+          role="group"
+          aria-label="Filter theaters"
+          className="-my-1.5 -mr-4 flex min-w-0 gap-1.5 overflow-x-auto py-1.5 pr-4 [scrollbar-width:none] lg:mr-0 lg:gap-2 lg:pr-0 [&::-webkit-scrollbar]:hidden"
+        >
+          {CATEGORIES.filter((cat) => counts[cat] > 0).map((cat) => (
+            <FilterChip
+              key={cat}
+              active={activeFilter === cat}
+              color={cat === "All" ? undefined : COLORS[cat]}
+              label={cat === "All" ? "All" : LABELS[cat]}
+              count={counts[cat]}
+              onClick={() => changeFilter(() => setActiveFilter(cat))}
             />
-            <span>amber ring = giant screen ≥{GIANT_MIN_FT}ft</span>
-          </span>
-          <span>• Tap any point for details</span>
+          ))}
+          <FilterChip
+            active={giantOnly}
+            color={GIANT_COLOR}
+            ring
+            label={`Giant, ${GIANT_MIN_FT}ft+`}
+            count={giantCount}
+            onClick={() => changeFilter(() => setGiantOnly((v) => !v))}
+          />
         </div>
       </div>
 
-      {/* Map */}
-      <div className="relative w-full h-[60vh] min-h-[360px] md:h-[650px] rounded-lg overflow-hidden border border-border/20">
-        <Map
-          className="h-full w-full"
-          styles={{ light: LIGHT_STYLE, dark: DARK_STYLE }}
-          projection={{ type: "globe" }}
-          center={[-98.5795, 39.8283]}
-          zoom={initialZoom}
-          minZoom={0.5}
-          maxZoom={16}
-          attributionControl={false}
-        >
-          <ImaxPointsLayer data={filtered} onSelect={setSelected} />
-          <MapControls
-            position="bottom-right"
-            showZoom
-            showCompass
-            showFullscreen
-          />
-          {selected && (
-            <MapPopup
-              longitude={selected.geometry.coordinates[0]}
-              latitude={selected.geometry.coordinates[1]}
-              offset={14}
-              onClose={() => setSelected(null)}
-              className="!max-w-none !border-0 !bg-transparent !p-0 !shadow-none"
-            >
-              <InfoCard
-                feature={selected}
-                onClose={() => setSelected(null)}
-              />
-            </MapPopup>
-          )}
-        </Map>
+      <p className="hidden px-2 text-center text-xs text-muted-foreground lg:block">{caption}</p>
+
+      <div className="grid min-h-0 w-full flex-1 gap-3 lg:h-[650px] lg:flex-none lg:grid-cols-[1fr_340px] lg:grid-rows-[minmax(0,1fr)]">
+        <div className="relative min-h-0 w-full overflow-hidden rounded-lg border border-border/20">
+          <ErrorBoundary fallback={<MapUnavailable />}>
+            <TheaterMap
+              data={filtered}
+              focus={focus}
+              selected={selected}
+              onSelect={setSelected}
+            />
+          </ErrorBoundary>
+        </div>
+        <TheaterFinder
+          {...panel}
+          className="hidden rounded-lg border bg-card text-card-foreground lg:flex"
+        />
       </div>
+
+      {/* Phones: what the map is showing, and the way to the full list */}
+      <div className="flex min-h-14 items-center gap-3 rounded-lg border bg-card p-1.5 pl-3 text-left text-card-foreground lg:hidden">
+        {finder.active && top && !finder.problem ? (
+          <button
+            type="button"
+            onClick={() => show(top.feature)}
+            className="min-w-0 flex-1 cursor-pointer py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="block truncate text-sm font-medium">{top.feature.properties.name}</span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {top.miles !== null
+                ? `Nearest, ${top.feature.properties.approximate ? "about " : ""}${formatMiles(top.miles)} away`
+                : top.feature.properties.description}
+            </span>
+          </button>
+        ) : (
+          <p role="status" className="min-w-0 flex-1 text-xs leading-snug text-muted-foreground">
+            {finder.problem ?? (finder.active ? "No theaters match this search and filter." : caption)}
+          </p>
+        )}
+        {finder.active || finder.problem ? (
+          <Button
+            variant="secondary"
+            onClick={() => setSearchOpen(true)}
+            className="h-11 shrink-0"
+          >
+            {finder.active ? <List /> : <Search />}
+            {finder.active ? "List" : "Search"}
+          </Button>
+        ) : (
+          <Button onClick={finder.locate} disabled={finder.locating} className="h-11 shrink-0">
+            {finder.locating ? <Loader2 className="animate-spin" /> : <LocateFixed />}
+            Near me
+          </Button>
+        )}
+      </div>
+
+      <Sheet open={searchOpen} onOpenChange={setSearchOpen}>
+        <SheetContent side="bottom" className="h-[100dvh] gap-0 border-0 lg:hidden">
+          <SheetTitle className="flex h-15 shrink-0 items-center px-4 text-lg">
+            Find a theater
+          </SheetTitle>
+          <SheetDescription className="sr-only">
+            Search by city, state or theater, then pick one to see it on the map.
+          </SheetDescription>
+          <TheaterFinder {...panel} className="flex-1" />
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

@@ -17,6 +17,19 @@ export function classifyType(formats) {
   return "Other";
 }
 
+const FORMAT_LABELS = {
+  1570: "15/70mm film",
+  D: "Xenon digital",
+  DL: "Laser",
+  DL2: "GT Laser",
+  DLXT: "XT Laser",
+};
+
+/** Human-readable projector list, e.g. "15/70mm film, GT Laser". */
+export function describeFormats(formats) {
+  return (formats || []).map((f) => FORMAT_LABELS[f] ?? f).join(", ");
+}
+
 /** Largest numeric dimension (ft) parsed from a screen-size string, else 0. */
 export function maxScreenFt(screenSizeFt) {
   if (!screenSizeFt) return 0;
