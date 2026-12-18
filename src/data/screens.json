@@ -311,6 +311,27 @@
     "country": "AUSTRALIA",
     "state": "NSW",
     "city": "Sydney",
+    "organization": "Hoyts Wetherill Park & IMAX",
+    "screen_type": null,
+    "seats": null,
+    "screen_size_ft": null,
+    "screen_size_m": null,
+    "opened_date": null,
+    "formats": [
+      "DL"
+    ],
+    "dimensions": [],
+    "projections": [
+      "IMAX"
+    ],
+    "id": "b70b424e233aa72a501f2c39114aa6ec",
+    "latitude": -33.857583,
+    "longitude": 150.899024
+  },
+  {
+    "country": "AUSTRALIA",
+    "state": "NSW",
+    "city": "Sydney",
     "organization": "IMAX Sydney",
     "screen_type": "1.43:1",
     "seats": null,
@@ -4496,7 +4517,7 @@
     "screen_size_m": "12.4 x 22.1 m.",
     "opened_date": "2012-11-29",
     "formats": [
-      "D"
+      "DL"
     ],
     "dimensions": [
       "3D"
@@ -21278,6 +21299,27 @@
   },
   {
     "country": "FRANCE",
+    "state": "Bourgogne-Franche-Comté",
+    "city": "Ecole-Valentin",
+    "organization": "Cinema Megarama Ecole-Valentin & IMAX",
+    "screen_type": null,
+    "seats": null,
+    "screen_size_ft": null,
+    "screen_size_m": null,
+    "opened_date": null,
+    "formats": [
+      "DL"
+    ],
+    "dimensions": [],
+    "projections": [
+      "IMAX"
+    ],
+    "id": "dd1eaa25a82261ef3e552f3d38569652",
+    "latitude": 47.279305,
+    "longitude": 5.996734
+  },
+  {
+    "country": "FRANCE",
     "state": "Auvergne-Rhône-Alpes",
     "city": "Givors",
     "organization": "Megarama Givors & IMAX",
@@ -26681,7 +26723,7 @@
     "screen_size_m": "12.7 x 17.5 m.",
     "opened_date": "2004-11-16",
     "formats": [
-      "D"
+      "DL"
     ],
     "dimensions": [
       "3D"
@@ -26704,7 +26746,7 @@
     "screen_size_m": "13.8 x 21.4 m.",
     "opened_date": "2006-07-06",
     "formats": [
-      "D"
+      "DL"
     ],
     "dimensions": [
       "3D"
@@ -37685,6 +37727,28 @@
     "id": "abd8e8e7-1077-4cea-946e-66261ce58bb0",
     "latitude": 40.2257739,
     "longitude": -85.3762716
+  },
+  {
+    "country": "USA",
+    "state": "SC",
+    "city": "Myrtle Beach",
+    "organization": "GTC Market Common & IMAX",
+    "screen_type": "1.90:1",
+    "seats": null,
+    "screen_size_ft": "29.0 x 55.0 ft.",
+    "screen_size_m": "9.0 x 17.0 m.",
+    "opened_date": null,
+    "formats": [
+      "DL"
+    ],
+    "dimensions": [],
+    "projections": [
+      "IMAX"
+    ],
+    "id": "6349cff2c6eb2ca6667c08c2990c0385",
+    "latitude": 33.695646,
+    "longitude": -78.890041,
+    "approximate": true
   },
   {
     "country": "USA",
