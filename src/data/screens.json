@@ -25612,7 +25612,7 @@
     "screen_size_m": null,
     "opened_date": "2016-12-16",
     "formats": [
-      "D"
+      "DL"
     ],
     "dimensions": [
       "3D"
@@ -35027,6 +35027,27 @@
   },
   {
     "country": "USA",
+    "state": "TX",
+    "city": "Forney",
+    "organization": "EVO Entertainment Forney & IMAX",
+    "screen_type": null,
+    "seats": null,
+    "screen_size_ft": null,
+    "screen_size_m": null,
+    "opened_date": null,
+    "formats": [
+      "DL"
+    ],
+    "dimensions": [],
+    "projections": [
+      "IMAX"
+    ],
+    "id": "cffa85a6b1c1cbc09b403a3e3fc1d654",
+    "latitude": 32.743561,
+    "longitude": -96.422901
+  },
+  {
+    "country": "USA",
     "state": "FL",
     "city": "Fort Lauderdale",
     "organization": "Autonation IMAX, Museum of Discovery & Science",
@@ -39358,7 +39379,7 @@
     "screen_size_m": "13.4 x 21.3 m.",
     "opened_date": "2006-12-22",
     "formats": [
-      "D"
+      "DLXT"
     ],
     "dimensions": [
       "3D"
@@ -39496,7 +39517,7 @@
     "screen_size_m": null,
     "opened_date": null,
     "formats": [
-      "D"
+      "DL"
     ],
     "dimensions": [],
     "projections": [
