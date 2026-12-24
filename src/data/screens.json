@@ -3628,6 +3628,28 @@
     "country": "CHINA",
     "state": "Jiangsu",
     "city": "Changshu",
+    "organization": "Aeon Mall CGV & IMAX",
+    "screen_type": null,
+    "seats": null,
+    "screen_size_ft": null,
+    "screen_size_m": null,
+    "opened_date": null,
+    "formats": [
+      "DL"
+    ],
+    "dimensions": [],
+    "projections": [
+      "IMAX"
+    ],
+    "id": "8916b0c7562655112949fd5462fd96b8",
+    "latitude": 31.657295,
+    "longitude": 120.748076,
+    "approximate": true
+  },
+  {
+    "country": "CHINA",
+    "state": "Jiangsu",
+    "city": "Changshu",
     "organization": "Changshu Wanda & IMAX",
     "screen_type": "1.90:1",
     "seats": null,
@@ -8000,6 +8022,28 @@
     "id": "ef09f081-c047-4ce0-8dfd-ca11b2b05d2e",
     "latitude": 30.44082,
     "longitude": 120.30879
+  },
+  {
+    "country": "CHINA",
+    "state": "Zhejiang",
+    "city": "Hangzhou",
+    "organization": "Hangzhou Longfor Binkang HOYTS & IMAX",
+    "screen_type": null,
+    "seats": null,
+    "screen_size_ft": null,
+    "screen_size_m": null,
+    "opened_date": null,
+    "formats": [
+      "DL"
+    ],
+    "dimensions": [],
+    "projections": [
+      "IMAX"
+    ],
+    "id": "93aea5027bcfcc2157a42e4403125d23",
+    "latitude": 30.248963,
+    "longitude": 120.205234,
+    "approximate": true
   },
   {
     "country": "CHINA",
