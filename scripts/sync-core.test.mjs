@@ -38,6 +38,15 @@ test("toScreen maps projectors and sizes", () => {
   assert.throws(() => toScreen(row({ "Digital Projector": "Hologram" })), /Unknown digital/);
 });
 
+test("toScreen ignores the list's trailing tick but still rejects unknown projectors", () => {
+  const formats = (p) => toScreen(row({ "Digital Projector": p })).formats;
+  for (const p of ["Xenon", "Commercial Laser", "Unknown Laser", "XT Laser", "GT Laser"]) {
+    for (const tick of [" ✔", "✔", " ✔\uFE0F"]) assert.deepEqual(formats(p + tick), formats(p), p + tick);
+  }
+  assert.throws(() => formats("Hologram ✔"), /Unknown digital projector "Hologram ✔"/);
+  assert.throws(() => formats("Commercial Laser ?"), /Unknown digital/);
+});
+
 test("matchKnown follows renames but not chain-name lookalikes", () => {
   const known = [
     at("Regal Gateway Stadium 16 & IMAX", "Austin"),

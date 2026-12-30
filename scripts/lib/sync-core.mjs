@@ -64,6 +64,10 @@ const DIGITAL = {
   "GT Laser": "DL2",
 };
 
+// The list ticks some projectors ("Commercial Laser ✔"). The tick is a note, not a
+// different projector, so drop it before the lookup.
+const withoutTick = (projector) => projector.replace(/\s*✔\uFE0F?$/, "");
+
 const COUNTRY = {
   "UNITED KINGDOM": "UK",
   "UNITED STATES": "USA",
@@ -113,8 +117,9 @@ export function toScreen(r) {
   if (r["Film Projector"] && r["Film Projector"] !== "N/A") formats.push("1570");
   const digital = r["Digital Projector"];
   if (digital && digital !== "N/A") {
-    if (!DIGITAL[digital]) throw new Error(`Unknown digital projector "${digital}" (${r.Name})`);
-    formats.push(DIGITAL[digital]);
+    const code = DIGITAL[withoutTick(digital)];
+    if (!code) throw new Error(`Unknown digital projector "${digital}" (${r.Name})`);
+    formats.push(code);
   }
   const size = (h, w, unit) => (h && w ? `${h} x ${w} ${unit}.` : h || w ? `${h || w} ${unit}.` : null);
   return {
